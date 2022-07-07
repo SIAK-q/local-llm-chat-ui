@@ -1,60 +1,84 @@
 <template>
+
   <div>
     <!-- 数据集 -->
-    <div>
-      <h2>数据集</h2>
-      <div v-if="datasetList.length === 0">没有数据集</div>
-      <el-radio-group v-model="datasetName">
-        <el-radio v-for="(name, idx) in datasetList" :key="name" :label="name">{{ name }}</el-radio>
-      </el-radio-group>
-    </div>
-
-    <el-divider />
-    
-    <!-- 数据集切分器 -->
-    <div>
-      <h2>数据集切分器</h2>
-      <div v-if="splitterList.length === 0">没有数据集切分器</div>
-      <el-radio-group v-model="splitterName">
-        <el-radio v-for="(name, idx) in splitterList" :key="name" :label="name">{{ name }}</el-radio>
-      </el-radio-group>
-    </div>
-
-    <el-divider />
-
-    <!-- 模型 -->
-    <div>
-      <h2>模型</h2>
-      <div v-if="modelList.length === 0">没有模型</div>
-      <el-radio-group v-model="modelName">
-        <el-radio v-for="(name, idx) in modelList" :key="name" :label="name">{{ name }}</el-radio>
-      </el-radio-group>
-    </div>
-
-    <el-divider />
-
-    <!-- 结果判别器 -->
-    <div>
-      <h2>结果判别器</h2>
-      <div v-if="judgerList.length === 0">没有结果判别器</div>
-      <el-radio-group v-model="judgerName">
-        <el-radio v-for="(name, idx) in judgerList" :key="name" :label="name">{{ name }}</el-radio>
-      </el-radio-group>
-    </div>
-
-    <el-divider />
-
-    <el-button @click="clickButton" type="primary">运行</el-button>
-
-    <el-divider />
-
-    <div>
-      <h2>运行结果</h2>
-      <div class="running-res">
-        <div v-for="(content, idx) in runningOutput" :key="idx">{{ content }}</div>
+    <el-scrollbar>
+      <div>
+        <h2>数据集</h2>
+        <div v-if="datasetList.length === 0">没有数据集</div>
+        <el-radio-group v-model="datasetName">
+          <el-radio v-for="(name, idx) in datasetList" :key="name" :label="name" @change="handleSelect">{{ name }}
+          </el-radio>
+        </el-radio-group>
+        <el-drawer v-model="drawer" title="I am the title" :with-header="false">
+          <span></span>
+        </el-drawer>
       </div>
-    </div>
+
+      <el-divider />
+
+      <!-- 数据集切分器 -->
+      <div>
+        <h2>数据集切分器</h2>
+        <div v-if="splitterList.length === 0">没有数据集切分器</div>
+        <el-radio-group v-model="splitterName">
+          <el-radio v-for="(name, idx) in splitterList" :key="name" :label="name">{{ name }}</el-radio>
+        </el-radio-group>
+      </div>
+
+      <el-divider />
+
+      <!-- 模型 -->
+      <div>
+        <h2>模型</h2>
+        <div v-if="modelList.length === 0">没有模型</div>
+        <!-- <el-radio-group v-model="modelName">
+          <el-radio v-for="(name, idx) in modelList" :key="name" :label="name">{{ name }}</el-radio>
+        </el-radio-group> -->
+
+        <el-select v-model="classify" placeholder="分类算法" :disabled="classDisable" @change="testDebugger" @focus="testClass"
+          :clearable="true">
+          <el-option v-for="item in classifySelect" :key="item" :label="item" :value="item" />
+        </el-select>
+
+        <el-select v-model="regress" placeholder="回归算法" :disabled="regressDisable" @change="testDebugger"
+          :clearable="true">
+          <el-option v-for=" item in regressSelect" :key="item" :label="item" :value="item" />
+        </el-select>
+
+        <el-select v-model="clustering" placeholder="聚类算法" :disabled="clusterDisable" @change="testDebugger"
+          :clearable="true">
+          <el-option v-for=" item in clusteringSelect" :key="item" :label="item" :value="item" />
+        </el-select>
+
+      </div>
+
+      <el-divider />
+
+      <!-- 结果判别器 -->
+      <div>
+        <h2>结果判别器</h2>
+        <div v-if="judgerList.length === 0">没有结果判别器</div>
+        <el-radio-group v-model="judgerName">
+          <el-radio v-for="(name, idx) in judgerList" :key="name" :label="name">{{ name }}</el-radio>
+        </el-radio-group>
+      </div>
+
+      <el-divider />
+
+      <el-button @click="clickButton" type="primary">运行</el-button>
+
+      <el-divider />
+
+      <div>
+        <h2>运行结果</h2>
+        <div class="running-res">
+          <div v-for="(content, idx) in runningOutput" :key="idx">{{ content }}</div>
+        </div>
+      </div>
+    </el-scrollbar>
   </div>
+
 </template>
 
 <script setup lang="ts">
@@ -62,69 +86,154 @@ import { ElMessage } from 'element-plus'
 import { reactive, ref } from 'vue'
 
 let ws: WebSocket = new WebSocket('ws://localhost:8765')
+const classifySelect = ref<any>([])
+const regressSelect = ref<any>([])
+const clusteringSelect = ref<any>([])
+
 ws.onopen = () => {
   ws.send(JSON.stringify({
-    'type': 'overview', 
+    'type': 'overview',
     'params': {}
   }))
 }
+
 ws.onmessage = (evt) => {
   var received_msg = JSON.parse(evt.data);
-  // console.log(received_msg);
-  
+  console.log(received_msg.data);
+  console.log(received_msg.data.models)
+
+
   if (received_msg.status === 200) {
+    //接收后端返回数据
     const received_msg_data = received_msg.data
     if (received_msg.type === 'overview') {
       datasetList.value = received_msg_data.datasets
       splitterList.value = received_msg_data.splitters
       modelList.value = received_msg_data.models
       judgerList.value = received_msg_data.judgers
+      console.log(modelList.value)
+      for (var i = 0; i < 10; i++) {
+        if (modelList.value[i] === "K-means聚类")
+          clusteringSelect.value.push(modelList.value[i])
+        else if (modelList.value[i] === "线性回归" || modelList.value[i] === "XGboost")
+          regressSelect.value.push(modelList.value[i])
+        else
+          classifySelect.value.push(modelList.value[i])
+      }
     }
 
     else if (received_msg.type === 'print') {
+      console.log(received_msg_data.content)
       runningOutput.value.push(received_msg_data.content as never)
     }
-  } else {
+
+  }
+  else {
     console.error(received_msg.data);
   }
+
+
+
 }
 
 const datasetName = ref(null)
 const datasetList = ref([])
-
+const drawer = ref(false)
 const splitterName = ref(null)
 const splitterList = ref([])
-
+const drawerContent = ref([])
 const modelName = ref(null)
 const modelList = ref([])
-
+const classify = ref('')
+const regress = ref('')
+const clustering = ref('')
 const judgerName = ref(null)
 const judgerList = ref([])
+const classDisable = ref(false)
+const classClear = ref(false)
+const regressDisable = ref(false)
+const regressClear = ref(false)
+const clusterDisable = ref(false)
+const clusterClear = ref(false)
 
 const clickButton = () => {
   if (!datasetName.value || !splitterName.value || !modelName.value || !judgerName.value) {
     ElMessage.error('您的选项不完整')
+    console.log(datasetName.value)
+    console.log(splitterName.value)
+    console.log(modelName.value)
+    console.log(judgerName.value)
     return
+
+
   }
   runningOutput.value = []
   ws.send(JSON.stringify({
-    'type': 'run', 
+    'type': 'run',
     'params': {
-      'datasetName': datasetName.value, 
-      'splitterName': splitterName.value, 
-      'modelName': modelName.value, 
+      'datasetName': datasetName.value,
+      'splitterName': splitterName.value,
+      'modelName': modelName.value,
       'judgerName': judgerName.value
     }
   }))
 }
+interface RestaurantItem {
+  value: string
+  link: string
+}
 
+const restaurants = ref<RestaurantItem[]>([])
+const createFilter = (queryString: string) => {
+  return (restaurant: RestaurantItem) => {
+    return (
+      restaurant.value.toLowerCase().indexOf(queryString.toLowerCase()) === 0
+    )
+  }
+}
+const querySearch = (queryString: string, cb: any) => {
+  const results = queryString
+    ? restaurants.value.filter(createFilter(queryString))
+    : restaurants.value
+  // call callback function to return suggestions
+  cb(results)
+}
+const testClass = ()=>{
+  console.log(modelList.value)
+  console.log(classifySelect)
+}
+const handleSelect = (item: any) => {
+
+  console.log(item)
+  drawer.value = true;
+  drawerContent.value = item
+  console.log(datasetName.value)
+  regressDisable.value = false
+  classDisable.value = false
+  clusterDisable.value = false
+  if (item === datasetList.value[0] || item === datasetList.value[1]) {
+    regressDisable.value = true
+  }
+  else {
+    clusterDisable.value = true
+    classDisable.value = true
+  }
+}
 const runningOutput = ref([])
+const testDebugger = (item: any) => {
+  console.log(item)
+  modelName.value = item;
+}
 </script>
 
 <style scoped>
 .running-res {
   text-align: left;
-  width: 100%;
+  width: 80%;
   font-size: large;
+}
+
+.el-select {
+  margin-bottom: 10px;
 }
 </style>
