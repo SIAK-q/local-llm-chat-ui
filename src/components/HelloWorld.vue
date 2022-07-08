@@ -1,84 +1,93 @@
 <template>
-
+  <el-row>
   <div>
     <!-- 数据集 -->
-    <el-scrollbar>
-      <div>
-        <h2>数据集</h2>
-        <div v-if="datasetList.length === 0">没有数据集</div>
-        <el-radio-group v-model="datasetName">
-          <el-radio v-for="(name, idx) in datasetList" :key="name" :label="name" @change="handleSelect">{{ name }}
-          </el-radio>
-        </el-radio-group>
-        <el-drawer v-model="drawer" title="I am the title" :with-header="false">
-          <span></span>
-        </el-drawer>
-      </div>
 
-      <el-divider />
+    <el-col >
+    <div>
+      <h2>数据集</h2>
+      <div v-if="datasetList.length === 0">没有数据集</div>
+      <el-radio-group v-model="datasetName">
+        <el-radio v-for="(name, idx) in datasetList" :key="name" :label="name" @change="handleSelect">{{ name }}
+        </el-radio>
+      </el-radio-group>
+      <el-drawer v-model="drawer" title="I am the title" :with-header="false">
+        <span></span>
+      </el-drawer>
+    </div>
 
-      <!-- 数据集切分器 -->
-      <div>
-        <h2>数据集切分器</h2>
-        <div v-if="splitterList.length === 0">没有数据集切分器</div>
-        <el-radio-group v-model="splitterName">
-          <el-radio v-for="(name, idx) in splitterList" :key="name" :label="name">{{ name }}</el-radio>
-        </el-radio-group>
-      </div>
+    <el-divider />
 
-      <el-divider />
+    <!-- 数据集切分器 -->
+    <div>
+      <h2>数据集切分器</h2>
+      <div v-if="splitterList.length === 0">没有数据集切分器</div>
+      <el-radio-group v-model="splitterName">
+        <el-radio v-for="(name, idx) in splitterList" :key="name" :label="name">{{ name }}</el-radio>
+      </el-radio-group>
+      <el-slider v-model="slideValue" show-input :max=1 :step=0.05 @change="changeRatio"  style="margin-left: 10px; " />
+    </div>
 
-      <!-- 模型 -->
-      <div>
-        <h2>模型</h2>
-        <div v-if="modelList.length === 0">没有模型</div>
-        <!-- <el-radio-group v-model="modelName">
+    <el-divider />
+
+    <!-- 模型 -->
+    <div>
+      <h2>模型</h2>
+      <div v-if="modelList.length === 0">没有模型</div>
+      <!-- <el-radio-group v-model="modelName">
           <el-radio v-for="(name, idx) in modelList" :key="name" :label="name">{{ name }}</el-radio>
         </el-radio-group> -->
+      <el-col style="margin-left: 150px;">
+        <el-row>
+          <el-select v-model="classify" placeholder="分类算法" :disabled="classDisable" @change="testDebugger"
+            @focus="testClass" :clearable="true">
+            <el-option v-for="item in classifySelect" :key="item" :label="item" :value="item" />
+          </el-select>
+        </el-row>
+        <el-row>
+          <el-select v-model="regress" placeholder="回归算法" :disabled="regressDisable" @change="testDebugger"
+            :clearable="true">
+            <el-option v-for=" item in regressSelect" :key="item" :label="item" :value="item" />
+          </el-select>
+        </el-row>
+        <el-row>
+          <el-select v-model="clustering" placeholder="聚类算法" :disabled="clusterDisable" @change="testDebugger"
+            :clearable="true">
+            <el-option v-for=" item in clusteringSelect" :key="item" :label="item" :value="item" />
+          </el-select>
+        </el-row>
+      </el-col>
+    </div>
 
-        <el-select v-model="classify" placeholder="分类算法" :disabled="classDisable" @change="testDebugger" @focus="testClass"
-          :clearable="true">
-          <el-option v-for="item in classifySelect" :key="item" :label="item" :value="item" />
-        </el-select>
+    <el-divider />
 
-        <el-select v-model="regress" placeholder="回归算法" :disabled="regressDisable" @change="testDebugger"
-          :clearable="true">
-          <el-option v-for=" item in regressSelect" :key="item" :label="item" :value="item" />
-        </el-select>
+    <!-- 结果判别器 -->
+    <div>
+      <h2>结果判别器</h2>
+      <div v-if="judgerList.length === 0">没有结果判别器</div>
+      <el-radio-group v-model="judgerName">
+        <el-radio v-for="(name, idx) in judgerList" :key="name" :label="name">{{ name }}</el-radio>
+      </el-radio-group>
+    </div>
 
-        <el-select v-model="clustering" placeholder="聚类算法" :disabled="clusterDisable" @change="testDebugger"
-          :clearable="true">
-          <el-option v-for=" item in clusteringSelect" :key="item" :label="item" :value="item" />
-        </el-select>
+    <el-divider />
 
-      </div>
+    <el-button @click="clickButton" type="primary">运行</el-button>
+    <el-button @click="clickButton" type="primary">test Ratio</el-button>
 
-      <el-divider />
-
-      <!-- 结果判别器 -->
-      <div>
-        <h2>结果判别器</h2>
-        <div v-if="judgerList.length === 0">没有结果判别器</div>
-        <el-radio-group v-model="judgerName">
-          <el-radio v-for="(name, idx) in judgerList" :key="name" :label="name">{{ name }}</el-radio>
-        </el-radio-group>
-      </div>
-
-      <el-divider />
-
-      <el-button @click="clickButton" type="primary">运行</el-button>
-
-      <el-divider />
-
-      <div>
+    <el-divider />
+    </el-col>
+    <div>
+      <el-col span="12">
         <h2>运行结果</h2>
         <div class="running-res">
           <div v-for="(content, idx) in runningOutput" :key="idx">{{ content }}</div>
         </div>
-      </div>
-    </el-scrollbar>
-  </div>
+      </el-col>
+    </div>
 
+  </div>
+</el-row>
 </template>
 
 <script setup lang="ts">
@@ -99,8 +108,8 @@ ws.onopen = () => {
 
 ws.onmessage = (evt) => {
   var received_msg = JSON.parse(evt.data);
-  console.log(received_msg.data);
-  console.log(received_msg.data.models)
+  // console.log(received_msg.data);
+  // console.log(received_msg.data.models)
 
 
   if (received_msg.status === 200) {
@@ -123,8 +132,11 @@ ws.onmessage = (evt) => {
     }
 
     else if (received_msg.type === 'print') {
-      console.log(received_msg_data.content)
+      // console.log(received_msg_data.content)
       runningOutput.value.push(received_msg_data.content as never)
+    }
+    else if (received_msg.type === 'image') {
+
     }
 
   }
@@ -155,7 +167,7 @@ const regressDisable = ref(false)
 const regressClear = ref(false)
 const clusterDisable = ref(false)
 const clusterClear = ref(false)
-
+const slideValue = ref(0)
 const clickButton = () => {
   if (!datasetName.value || !splitterName.value || !modelName.value || !judgerName.value) {
     ElMessage.error('您的选项不完整')
@@ -174,9 +186,12 @@ const clickButton = () => {
       'datasetName': datasetName.value,
       'splitterName': splitterName.value,
       'modelName': modelName.value,
-      'judgerName': judgerName.value
+      'judgerName': judgerName.value,
+      'ratio': slideValue
     }
   }))
+  console.log(splitterName.value)
+  console.log(slideValue.value)
 }
 interface RestaurantItem {
   value: string
@@ -198,7 +213,7 @@ const querySearch = (queryString: string, cb: any) => {
   // call callback function to return suggestions
   cb(results)
 }
-const testClass = ()=>{
+const testClass = () => {
   console.log(modelList.value)
   console.log(classifySelect)
 }
@@ -223,6 +238,9 @@ const runningOutput = ref([])
 const testDebugger = (item: any) => {
   console.log(item)
   modelName.value = item;
+}
+const changeRatio = (item: any) => {
+    slideValue.value=item
 }
 </script>
 
