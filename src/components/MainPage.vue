@@ -7,6 +7,8 @@
       <el-col span="12">
         <div>
           <h2>数据集</h2>
+          <!-- <el-icon><UploadFilled /></el-icon> -->
+          <!-- <el-upload>Upload new dataset</el-upload></el-button> -->
           <div v-if="datasetList.length === 0">没有数据集</div>
           <el-radio-group v-model="datasetName">
             <el-radio v-for="(name, idx) in datasetList" :key="name" :label="name" @change="handleSelect">{{ name }}
@@ -74,16 +76,24 @@
 
         <el-divider />
 
-        <el-button @click="clickButton" type="primary">运行</el-button>
-        <el-button @click="clickButton" type="primary">test Ratio</el-button>
+
 
         <el-divider />
       </el-col>
 
       <el-col span="12">
         <h2>运行结果</h2>
-        <div class="running-res" style="margin-left: 100px;">
-          <div v-for="(content, idx) in runningOutput" :key="idx">{{ content }}</div>
+        <div style="margin-left: 700px;">
+          <!-- <el-progress :percentage="100" status="success" :indeterminate="true" :duration="5" /> -->
+          <el-button @click="clickButton" type="primary">运行</el-button>
+        </div>
+        <div style="margin-right:100px;">
+
+        </div>
+        <div class="running-res" style="margin-left: 100px;padding-left: ;">
+          <!-- <div v-for="(content, idx) in runningOutput" :key="idx">{{ content }}</div> -->
+          <el-input v-model="runningOutput" :autosize="{ minRows: 20, maxRows: 50 }" type="textarea"
+            placeholder="Please input" class="w-50 m-2" size="large" style="height: 100px; width:800px;" />
         </div>
       </el-col>
     </el-row>
@@ -94,12 +104,12 @@
 <script setup lang="ts">
 import { ElMessage } from 'element-plus'
 import { reactive, ref } from 'vue'
-
+import type { UploadUserFile } from 'element-plus'
 let ws: WebSocket = new WebSocket('ws://localhost:8765')
 const classifySelect = ref<any>([])
 const regressSelect = ref<any>([])
 const clusteringSelect = ref<any>([])
-
+const received_msg_data = ref<any>([]);
 ws.onopen = () => {
   ws.send(JSON.stringify({
     'type': 'overview',
@@ -252,6 +262,10 @@ const changeRatio = (item: any) => {
   width: 80%;
   font-size: large;
 
+}
+
+.el-button {
+  margin-bottom: 10px;
 }
 
 .el-select {

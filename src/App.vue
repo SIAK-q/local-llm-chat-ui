@@ -20,17 +20,14 @@
   </div> -->
 
   <el-row>
-    <el-col>
-      <HelloWorld></HelloWorld>
-    </el-col>
-
+    <MainPage></MainPage>
   </el-row>
 
 </template>
 
 <script setup lang="ts">
 import HelloWorld from './components/HelloWorld.vue';
-
+import MainPage from './components/MainPage.vue'
 import CodeBorder from './components/CodeBorder.vue';
 
 import Header from './components/Header.vue';
