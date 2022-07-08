@@ -82,7 +82,7 @@
 
       <el-col span="12">
         <h2>运行结果</h2>
-        <div class="running-res">
+        <div class="running-res" style="margin-left: 100px;">
           <div v-for="(content, idx) in runningOutput" :key="idx">{{ content }}</div>
         </div>
       </el-col>
@@ -189,7 +189,7 @@ const clickButton = () => {
       'splitterName': splitterName.value,
       'modelName': modelName.value,
       'judgerName': judgerName.value,
-      'ratio': slideValue
+      'ratio': slideValue.value
     }
   }))
   console.log(splitterName.value)
