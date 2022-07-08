@@ -18,9 +18,14 @@
       </el-container>
     </el-container>
   </div> -->
-  <el-container>
-    <HelloWorld></HelloWorld>
-  </el-container>
+
+  <el-row>
+    <el-col>
+      <HelloWorld></HelloWorld>
+    </el-col>
+
+  </el-row>
+
 </template>
 
 <script setup lang="ts">
@@ -30,6 +35,7 @@ import CodeBorder from './components/CodeBorder.vue';
 
 import Header from './components/Header.vue';
 import ResultBorder from './components/ResultBorder.vue';
+import Footer from './components/Footer.vue';
 
 // This starter template is using Vue 3 <script setup> SFCs
 // Check out https://vuejs.org/api/sfc-script-setup.html#script-setup

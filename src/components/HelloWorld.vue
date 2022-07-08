@@ -1,93 +1,94 @@
 <template>
-  <el-row>
+
   <div>
-    <!-- 数据集 -->
+    <el-row>
+      <!-- 数据集 -->
 
-    <el-col >
-    <div>
-      <h2>数据集</h2>
-      <div v-if="datasetList.length === 0">没有数据集</div>
-      <el-radio-group v-model="datasetName">
-        <el-radio v-for="(name, idx) in datasetList" :key="name" :label="name" @change="handleSelect">{{ name }}
-        </el-radio>
-      </el-radio-group>
-      <el-drawer v-model="drawer" title="I am the title" :with-header="false">
-        <span></span>
-      </el-drawer>
-    </div>
+      <el-col span="12">
+        <div>
+          <h2>数据集</h2>
+          <div v-if="datasetList.length === 0">没有数据集</div>
+          <el-radio-group v-model="datasetName">
+            <el-radio v-for="(name, idx) in datasetList" :key="name" :label="name" @change="handleSelect">{{ name }}
+            </el-radio>
+          </el-radio-group>
+          <el-drawer v-model="drawer" title="I am the title" :with-header="false">
+            <span></span>
+          </el-drawer>
+        </div>
 
-    <el-divider />
+        <el-divider />
 
-    <!-- 数据集切分器 -->
-    <div>
-      <h2>数据集切分器</h2>
-      <div v-if="splitterList.length === 0">没有数据集切分器</div>
-      <el-radio-group v-model="splitterName">
-        <el-radio v-for="(name, idx) in splitterList" :key="name" :label="name">{{ name }}</el-radio>
-      </el-radio-group>
-      <el-slider v-model="slideValue" show-input :max=1 :step=0.05 @change="changeRatio"  style="margin-left: 10px; " />
-    </div>
+        <!-- 数据集切分器 -->
+        <div>
+          <h2>数据集切分器</h2>
+          <div v-if="splitterList.length === 0">没有数据集切分器</div>
+          <el-radio-group v-model="splitterName">
+            <el-radio v-for="(name, idx) in splitterList" :key="name" :label="name">{{ name }}</el-radio>
+          </el-radio-group>
+          <el-slider v-model="slideValue" show-input :max=1 :step=0.05 @change="changeRatio"
+            style="margin-left: 10px; " />
+        </div>
 
-    <el-divider />
+        <el-divider />
 
-    <!-- 模型 -->
-    <div>
-      <h2>模型</h2>
-      <div v-if="modelList.length === 0">没有模型</div>
-      <!-- <el-radio-group v-model="modelName">
+        <!-- 模型 -->
+        <div>
+          <h2>模型</h2>
+          <div v-if="modelList.length === 0">没有模型</div>
+          <!-- <el-radio-group v-model="modelName">
           <el-radio v-for="(name, idx) in modelList" :key="name" :label="name">{{ name }}</el-radio>
         </el-radio-group> -->
-      <el-col style="margin-left: 150px;">
-        <el-row>
-          <el-select v-model="classify" placeholder="分类算法" :disabled="classDisable" @change="testDebugger"
-            @focus="testClass" :clearable="true">
-            <el-option v-for="item in classifySelect" :key="item" :label="item" :value="item" />
-          </el-select>
-        </el-row>
-        <el-row>
-          <el-select v-model="regress" placeholder="回归算法" :disabled="regressDisable" @change="testDebugger"
-            :clearable="true">
-            <el-option v-for=" item in regressSelect" :key="item" :label="item" :value="item" />
-          </el-select>
-        </el-row>
-        <el-row>
-          <el-select v-model="clustering" placeholder="聚类算法" :disabled="clusterDisable" @change="testDebugger"
-            :clearable="true">
-            <el-option v-for=" item in clusteringSelect" :key="item" :label="item" :value="item" />
-          </el-select>
-        </el-row>
+          <el-col style="margin-left: 150px;">
+            <el-row>
+              <el-select v-model="classify" placeholder="分类算法" :disabled="classDisable" @change="testDebugger"
+                @focus="testClass" :clearable="true">
+                <el-option v-for="item in classifySelect" :key="item" :label="item" :value="item" />
+              </el-select>
+            </el-row>
+            <el-row>
+              <el-select v-model="regress" placeholder="回归算法" :disabled="regressDisable" @change="testDebugger"
+                :clearable="true">
+                <el-option v-for=" item in regressSelect" :key="item" :label="item" :value="item" />
+              </el-select>
+            </el-row>
+            <el-row>
+              <el-select v-model="clustering" placeholder="聚类算法" :disabled="clusterDisable" @change="testDebugger"
+                :clearable="true">
+                <el-option v-for=" item in clusteringSelect" :key="item" :label="item" :value="item" />
+              </el-select>
+            </el-row>
+          </el-col>
+        </div>
+
+        <el-divider />
+
+        <!-- 结果判别器 -->
+        <div>
+          <h2>结果判别器</h2>
+          <div v-if="judgerList.length === 0">没有结果判别器</div>
+          <el-radio-group v-model="judgerName">
+            <el-radio v-for="(name, idx) in judgerList" :key="name" :label="name">{{ name }}</el-radio>
+          </el-radio-group>
+        </div>
+
+        <el-divider />
+
+        <el-button @click="clickButton" type="primary">运行</el-button>
+        <el-button @click="clickButton" type="primary">test Ratio</el-button>
+
+        <el-divider />
       </el-col>
-    </div>
 
-    <el-divider />
-
-    <!-- 结果判别器 -->
-    <div>
-      <h2>结果判别器</h2>
-      <div v-if="judgerList.length === 0">没有结果判别器</div>
-      <el-radio-group v-model="judgerName">
-        <el-radio v-for="(name, idx) in judgerList" :key="name" :label="name">{{ name }}</el-radio>
-      </el-radio-group>
-    </div>
-
-    <el-divider />
-
-    <el-button @click="clickButton" type="primary">运行</el-button>
-    <el-button @click="clickButton" type="primary">test Ratio</el-button>
-
-    <el-divider />
-    </el-col>
-    <div>
       <el-col span="12">
         <h2>运行结果</h2>
         <div class="running-res">
           <div v-for="(content, idx) in runningOutput" :key="idx">{{ content }}</div>
         </div>
       </el-col>
-    </div>
-
+    </el-row>
   </div>
-</el-row>
+
 </template>
 
 <script setup lang="ts">
@@ -115,6 +116,7 @@ ws.onmessage = (evt) => {
   if (received_msg.status === 200) {
     //接收后端返回数据
     const received_msg_data = received_msg.data
+    console.log(received_msg_data)
     if (received_msg.type === 'overview') {
       datasetList.value = received_msg_data.datasets
       splitterList.value = received_msg_data.splitters
@@ -240,7 +242,7 @@ const testDebugger = (item: any) => {
   modelName.value = item;
 }
 const changeRatio = (item: any) => {
-    slideValue.value=item
+  slideValue.value = item
 }
 </script>
 
@@ -249,6 +251,7 @@ const changeRatio = (item: any) => {
   text-align: left;
   width: 80%;
   font-size: large;
+
 }
 
 .el-select {
