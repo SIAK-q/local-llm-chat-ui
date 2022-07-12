@@ -4,8 +4,9 @@
     <el-row>
       <!-- 数据集 -->
 
-      <el-col span="12">
+      <el-col :span="12">
         <div>
+
           <h2>数据集</h2>
           <!-- <el-icon><UploadFilled /></el-icon> -->
           <!-- <el-upload>Upload new dataset</el-upload></el-button> -->
@@ -15,7 +16,6 @@
             </el-radio>
           </el-radio-group>
           <el-drawer v-model="drawer" title="I am the title" :with-header="false">
-            <span></span>
           </el-drawer>
         </div>
 
@@ -26,10 +26,22 @@
           <h2>数据集切分器</h2>
           <div v-if="splitterList.length === 0">没有数据集切分器</div>
           <el-radio-group v-model="splitterName">
-            <el-radio v-for="(name, idx) in splitterList" :key="name" :label="name">{{ name }}</el-radio>
+            <el-radio-button v-for="(name, idx) in splitterList" :key="name" :label="name">{{ name }}</el-radio-button>
           </el-radio-group>
-          <el-slider v-model="slideValue" show-input :max=1 :step=0.05 @change="changeRatio"
-            style="margin-left: 10px; " />
+          <div v-if="splitterName === '留出法'">
+
+            <el-slider v-model="slideValue" show-input :max=1 :step=0.05 @change="changeRatio"
+              style="margin-left: 10px; " />
+            <span class="demonstration">训练集占比</span>
+          </div>
+
+          <div v-if="splitterName === 'K折交叉验证'">
+
+            <el-slider v-model="slideValue" show-input :max=10 :step=1
+              @change="changeRatio" style="margin-left: 10px; " />
+            <span class="demonstration" >K组</span>
+
+          </div>
         </div>
 
         <el-divider />
@@ -73,17 +85,11 @@
             <el-radio v-for="(name, idx) in judgerList" :key="name" :label="name">{{ name }}</el-radio>
           </el-radio-group>
         </div>
-
-        <el-divider />
-
-
-
-        <el-divider />
       </el-col>
 
-      <el-col span="12">
+      <el-col :span="12">
         <h2>运行结果</h2>
-        <div style="margin-left: 700px;">
+        <div style="margin-left: 600px;">
           <!-- <el-progress :percentage="100" status="success" :indeterminate="true" :duration="5" /> -->
           <el-button @click="clickButton" type="primary">运行</el-button>
         </div>
@@ -92,8 +98,8 @@
         </div>
         <div class="running-res" style="margin-left: 100px;padding-left: ;">
           <!-- <div v-for="(content, idx) in runningOutput" :key="idx">{{ content }}</div> -->
-          <el-input v-model="runningOutput" :autosize="{ minRows: 20, maxRows: 50 }" type="textarea"
-            placeholder="Please input" class="w-50 m-2" size="large" style="height: 100px; width:800px;" />
+          <el-input v-model="runningOutput" :autosize="{ minRows: 20, maxRows: 40 }" type="textarea"
+            placeholder="Please input" class="w-50 m-2" size="large" style="width:600px;" />
         </div>
       </el-col>
     </el-row>
@@ -105,11 +111,13 @@
 import { ElMessage } from 'element-plus'
 import { reactive, ref } from 'vue'
 import type { UploadUserFile } from 'element-plus'
+import * as echarts from 'echarts';
 let ws: WebSocket = new WebSocket('ws://localhost:8765')
 const classifySelect = ref<any>([])
 const regressSelect = ref<any>([])
 const clusteringSelect = ref<any>([])
 const received_msg_data = ref<any>([]);
+
 ws.onopen = () => {
   ws.send(JSON.stringify({
     'type': 'overview',
@@ -253,6 +261,9 @@ const testDebugger = (item: any) => {
 }
 const changeRatio = (item: any) => {
   slideValue.value = item
+}
+const splitterSelect = (item: any) => {
+  console.log(item)
 }
 </script>
 
