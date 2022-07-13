@@ -89,29 +89,12 @@ if (props.chartType === 'classify') {
 
         };
         option && chart.setOption(option);
-        window.addEventListener("resize", function () {
-            chart.resize();
-            //myCharts是你的初始化echarts图表时取的名字
-        });
+        // window.addEventListener("resize", function () {
+        //     chart.resize();
+        // });
     })
 }
-if (props.chartType === 'regress') {
 
-    var max = Math.max.apply(null, temp[0]);
-    var min = Math.min.apply(null, temp[0]);
-    temp.forEach((element: any) => {
-        var m1 = Math.max.apply(null, element);
-        max = (m1 > max ? m1 : max)
-        var m2 = Math.min.apply(null, element);
-        min = (m2 < min ? m2 : min)
-
-    });
-    console.log(max)
-    console.log(min)
-    console.log(temp)
-    var max = Math.max.apply(null, temp);
-    console.log(max)
-}
 </script>
 
 <template>

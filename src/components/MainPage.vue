@@ -70,6 +70,18 @@
                 :clearable="true">
                 <el-option v-for=" item in regressSelect" :key="item" :label="item" :value="item" />
               </el-select>
+
+              <el-select v-model="param" placeholder="参数调整" @change="testDebugger" :clearable="true"
+                style="margin-left: 50px;">
+                <el-option v-for=" item in paramSelect" :key="item" :label="item" :value="item" />
+                <el-popover v-for=" item in paramSelect" :key="item" :label="item" :value="item">
+                  <template #reference>
+                    <el-button style="margin-right: 16px">Click to activate</el-button>
+                  </template>
+                  <el-input></el-input>
+                </el-popover>
+              </el-select>
+
             </el-row>
             <el-row>
               <el-select v-model="clustering" placeholder="聚类算法" :disabled="clusterDisable" @change="testDebugger"
@@ -77,6 +89,7 @@
                 <el-option v-for=" item in clusteringSelect" :key="item" :label="item" :value="item" />
               </el-select>
             </el-row>
+
           </el-col>
         </div>
 
@@ -103,8 +116,8 @@
         </div>
         <div class="running-res" style="margin-left: 100px;padding-left: ;">
           <!-- <div v-for="(content, idx) in runningOutput" :key="idx">{{ content }}</div> -->
-          <el-input v-model="runningOutput" :autosize="{ minRows: 20, maxRows: 40 }" type="textarea"
-            placeholder="Please input" class="w-50 m-2" size="large" style="width:600px;" />
+          <el-input v-model="runningOutput" :autosize="{ minRows: 10, maxRows: 30 }" type="textarea"
+            placeholder="结果：" class="w-50 m-2" size="large" style="width:400px;" />
 
         </div>
       </el-col>
@@ -155,6 +168,7 @@ ws.onmessage = (evt) => {
       modelList.value = received_msg_data.models
       judgerList.value = received_msg_data.judgers
       details.value = received_msg_data.details
+      params.value = received_msg_data.params
       console.log(toRaw(details.value))
       chartsData.value = toRaw(details.value)
       console.log(chartsData.value)
@@ -175,26 +189,30 @@ ws.onmessage = (evt) => {
     else if (received_msg.type === 'image') {
 
     }
+    // console.log(Object.keys(toRaw(params.value)).findIndex((e) => { e==='决策树'}))
+    console.log((Object.keys(toRaw(params.value)))[0])
+    console.log((Object.entries(toRaw(params.value)))[0])
 
+    
   }
   else {
     console.error(received_msg.data);
   }
 
-
+console.log(toRaw(((params.value)))[0])
 
 }
 
 const datasetName = ref(null)
 const datasetList = ref([])
+const params = ref([])
 const drawer = ref(false)
 const splitterName = ref(null)
 const splitterList = ref([])
 const drawerContent = ref([])
-const modelName = ref({
-  'name': '决策树',
-  'param': 12345
-})
+const model=ref<any>([])
+const paramSelect = ref<any>([])
+const param = ref('')
 const modelList = ref([])
 const classify = ref('')
 const regress = ref('')
@@ -210,28 +228,31 @@ const clusterClear = ref(false)
 const slideValue = ref(0.0)
 const chartData = ref('')
 const clickButton = () => {
-  if (!datasetName.value || !splitterName.value || !modelName.value || !judgerName.value) {
+  if (!datasetName.value || !splitterName.value || !model.value || !judgerName.value) {
     ElMessage.error('您的选项不完整')
     console.log(datasetName.value)
     console.log(splitterName.value)
-    console.log(modelName.value)
+    console.log(model.value)
     console.log(judgerName.value)
     return
 
 
   }
   runningOutput.value = []
+  model.value=(Object.entries(toRaw(params.value)))[0]
+
   ws.send(JSON.stringify({
     'type': 'run',
     'params': {
       'datasetName': datasetName.value,
       'splitterName': splitterName.value,
-      'modelName': modelName.value,
+      'model': toRaw(model.value),
       'judgerName': judgerName.value,
       'ratio': slideValue.value
     }
   }))
-  console.log(modelName.value)
+  console.log(toRaw(model.value))
+
 }
 interface RestaurantItem {
   value: string
@@ -279,8 +300,9 @@ const handleSelect = (item: any) => {
 const runningOutput = ref([])
 const testDebugger = (item: any) => {
   console.log(item)
-  modelName.value.name = item;
-
+  model.value.name = item;
+  console.log(Object.values(toRaw(params.value)))
+  paramSelect.value = Object.keys((Object.values(toRaw(params.value))[0]))
 }
 const changeRatio = (item: any) => {
   slideValue.value = item
