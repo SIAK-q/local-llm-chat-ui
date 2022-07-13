@@ -15,8 +15,13 @@
             <el-radio v-for="(name, idx) in datasetList" :key="name" :label="name" @change="handleSelect">{{ name }}
             </el-radio>
           </el-radio-group>
-          <el-drawer v-model="drawer" title="I am the title" :with-header="false">
+
+          <el-drawer v-if="drawer" v-model="drawer" title="I am the title" :with-header="false" size="30%">
+            <Charts :info="details" :chartData="chartData" :chartType="chartType"></Charts>
+            <DataTable :info="details"></DataTable>
           </el-drawer>
+
+
         </div>
 
         <el-divider />
@@ -37,9 +42,9 @@
 
           <div v-if="splitterName === 'K折交叉验证'">
 
-            <el-slider v-model="slideValue" show-input :max=10 :step=1
-              @change="changeRatio" style="margin-left: 10px; " />
-            <span class="demonstration" >K组</span>
+            <el-slider v-model="slideValue" show-input :max=10.0 :step=1.00 @change="changeRatio"
+              style="margin-left: 10px; " />
+            <span class="demonstration">K组</span>
 
           </div>
         </div>
@@ -100,6 +105,7 @@
           <!-- <div v-for="(content, idx) in runningOutput" :key="idx">{{ content }}</div> -->
           <el-input v-model="runningOutput" :autosize="{ minRows: 20, maxRows: 40 }" type="textarea"
             placeholder="Please input" class="w-50 m-2" size="large" style="width:600px;" />
+
         </div>
       </el-col>
     </el-row>
@@ -109,14 +115,22 @@
 
 <script setup lang="ts">
 import { ElMessage } from 'element-plus'
-import { reactive, ref } from 'vue'
+import { reactive, ref, toRaw } from 'vue'
 import type { UploadUserFile } from 'element-plus'
 import * as echarts from 'echarts';
+import dataTableVue from './dataTable.vue';
+import Charts from './charts.vue';
+import DataTable from './dataTable.vue';
+
+const parentMsg = ref('父组件传递值是a')
 let ws: WebSocket = new WebSocket('ws://localhost:8765')
 const classifySelect = ref<any>([])
 const regressSelect = ref<any>([])
 const clusteringSelect = ref<any>([])
 const received_msg_data = ref<any>([]);
+const details = ref<any>([])
+const chartsData: any = ([])
+const chartType = ref('')
 
 ws.onopen = () => {
   ws.send(JSON.stringify({
@@ -140,7 +154,10 @@ ws.onmessage = (evt) => {
       splitterList.value = received_msg_data.splitters
       modelList.value = received_msg_data.models
       judgerList.value = received_msg_data.judgers
-      console.log(modelList.value)
+      details.value = received_msg_data.details
+      console.log(toRaw(details.value))
+      chartsData.value = toRaw(details.value)
+      console.log(chartsData.value)
       for (var i = 0; i < 10; i++) {
         if (modelList.value[i] === "K-means聚类")
           clusteringSelect.value.push(modelList.value[i])
@@ -174,7 +191,10 @@ const drawer = ref(false)
 const splitterName = ref(null)
 const splitterList = ref([])
 const drawerContent = ref([])
-const modelName = ref(null)
+const modelName = ref({
+  'name': '决策树',
+  'param': 12345
+})
 const modelList = ref([])
 const classify = ref('')
 const regress = ref('')
@@ -187,7 +207,8 @@ const regressDisable = ref(false)
 const regressClear = ref(false)
 const clusterDisable = ref(false)
 const clusterClear = ref(false)
-const slideValue = ref(0)
+const slideValue = ref(0.0)
+const chartData = ref('')
 const clickButton = () => {
   if (!datasetName.value || !splitterName.value || !modelName.value || !judgerName.value) {
     ElMessage.error('您的选项不完整')
@@ -210,8 +231,7 @@ const clickButton = () => {
       'ratio': slideValue.value
     }
   }))
-  console.log(splitterName.value)
-  console.log(slideValue.value)
+  console.log(modelName.value)
 }
 interface RestaurantItem {
   value: string
@@ -239,10 +259,8 @@ const testClass = () => {
 }
 const handleSelect = (item: any) => {
 
-  console.log(item)
   drawer.value = true;
   drawerContent.value = item
-  console.log(datasetName.value)
   regressDisable.value = false
   classDisable.value = false
   clusterDisable.value = false
@@ -253,14 +271,24 @@ const handleSelect = (item: any) => {
     clusterDisable.value = true
     classDisable.value = true
   }
+  chartData.value = item
+  if (item === datasetList.value[0] || item === datasetList.value[1] || item === datasetList.value[2]) { chartType.value = 'classify' }
+  else
+    chartType.value = 'regress'
 }
 const runningOutput = ref([])
 const testDebugger = (item: any) => {
   console.log(item)
-  modelName.value = item;
+  modelName.value.name = item;
+
 }
 const changeRatio = (item: any) => {
   slideValue.value = item
+  var temp = slideValue.value.toString(10)
+  var t = parseFloat(temp)
+  slideValue.value = t
+  console.log(typeof (t))
+  console.log(typeof (temp))
 }
 const splitterSelect = (item: any) => {
   console.log(item)
