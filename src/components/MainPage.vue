@@ -18,13 +18,14 @@
 
           <el-drawer v-if="classifyDrawer" v-model="classifyDrawer" title="I am the title" :with-header="false"
             size="25%">
-            <ClassifyCharts :info1="details" :info2="details_2" :chartData="chartData" :chartType="chartType">
+            <ClassifyCharts :info="details"  :chartData="chartData" :chartType="chartType">
             </ClassifyCharts>
+            
           </el-drawer>
 
           <el-drawer v-if="regressDrawer" v-model="regressDrawer" title="I am the title" :with-header="false"
             size="40%">
-            <RegressCharts></RegressCharts>
+            <RegressCharts :info="details_2" :chartData="chartData" :chartType="chartType"></RegressCharts>
           </el-drawer>
 
         </div>
