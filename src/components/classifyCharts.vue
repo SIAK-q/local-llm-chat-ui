@@ -2,7 +2,7 @@
 import { onMounted, ref, toRaw } from 'vue';
 import { EChartsOption, init } from 'echarts';
 const props = defineProps({
-    info: {
+    info1: {
         type: Object,
         default: [Object]
 
@@ -14,36 +14,37 @@ const props = defineProps({
         type: String
     }
 })
-const dataSet = props.info
-const dataSetKey = Object.keys(dataSet)
-const dataSetValue = Object.values(dataSet)
-console.log(dataSetKey)
-console.log(dataSetValue)
-console.log(props.chartData)
-console.log(props.chartType)
-const e = dataSetKey.findIndex((e) => e === props.chartData)
-const chartDataKey = (toRaw(dataSetValue[e]))[0]
-const chartDataVal = (toRaw(dataSetValue[e]))[2]
-const className = (toRaw(dataSetValue[e]))[1]
-console.log(chartDataKey)
-console.log(chartDataVal)
-var class1 = 0;
-var class2 = 0;
-var class3 = 0;
-var temp: any = [];
 
-chartDataVal.forEach((element: any) => {
-    console.log(element[1])
-    if (element[1] === 0)
-        class1++;
-    else if (element[1] == 1)
-        class2++;
-    else
-        class3++;
-    temp.push(element[0])
-});
 if (props.chartType === 'classify') {
+    const dataSet = props.info1
+    const dataSetKey = Object.keys(dataSet)
+    const dataSetValue = Object.values(dataSet)
+    console.log(dataSetKey)
+    console.log(dataSetValue)
+    console.log(props.chartData)
+    console.log(props.chartType)
+    const e = dataSetKey.findIndex((e) => e === props.chartData)
+    const chartDataKey = (toRaw(dataSetValue[e]))[1]
+    const chartDataVal = (toRaw(dataSetValue[e]))[2]
+    console.log(chartDataKey)
+    console.log(chartDataKey)
+    console.log(chartDataVal)
+    var class1 = 0;
+    var class2 = 0;
+    var class3 = 0;
+    var temp: any = [];
+
+    chartDataVal.forEach((element: any) => {
+        if (element[1] === 0)
+            class1++;
+        else if (element[1] == 1)
+            class2++;
+        else
+            class3++;
+        temp.push(element[0])
+    });
     onMounted(() => {
+        console.log(class1)
         // 获取dom，断言HTMLElement类型，否则会报错
         const chartEle: HTMLElement = document.getElementById('chart') as HTMLElement;
         const chart = init(chartEle);
@@ -72,9 +73,9 @@ if (props.chartType === 'classify') {
                     radius: '35%',
                     center: ['30%', '40%'],
                     data: [
-                        { value: class1, name: className[0], itemStyle: { color: '#3fb1e3' } },
-                        { value: class2, name: className[1], itemStyle: { color: '#96dee8' } },
-                        { value: class3, name: className[2], itemStyle: { color: '#93b7e3' } },
+                        { value: class1, name: chartDataKey[0], itemStyle: { color: '#3fb1e3' } },
+                        { value: class2, name: chartDataKey[1], itemStyle: { color: '#96dee8' } },
+                        { value: class3, name: chartDataKey[2], itemStyle: { color: '#93b7e3' } },
                     ],
                     emphasis: {
                         itemStyle: {

@@ -16,11 +16,16 @@
             </el-radio>
           </el-radio-group>
 
-          <el-drawer v-if="drawer" v-model="drawer" title="I am the title" :with-header="false" size="30%">
-            <Charts :info="details" :chartData="chartData" :chartType="chartType"></Charts>
-            <DataTable :info="details"></DataTable>
+          <el-drawer v-if="classifyDrawer" v-model="classifyDrawer" title="I am the title" :with-header="false"
+            size="25%">
+            <ClassifyCharts :info1="details" :info2="details_2" :chartData="chartData" :chartType="chartType">
+            </ClassifyCharts>
           </el-drawer>
 
+          <el-drawer v-if="regressDrawer" v-model="regressDrawer" title="I am the title" :with-header="false"
+            size="40%">
+            <RegressCharts></RegressCharts>
+          </el-drawer>
 
         </div>
 
@@ -55,9 +60,6 @@
         <div>
           <h2>模型</h2>
           <div v-if="modelList.length === 0">没有模型</div>
-          <!-- <el-radio-group v-model="modelName">
-          <el-radio v-for="(name, idx) in modelList" :key="name" :label="name">{{ name }}</el-radio>
-        </el-radio-group> -->
           <el-col style="margin-left: 150px;">
             <el-row>
               <el-select v-model="classify" placeholder="分类算法" :disabled="classDisable" @change="testDebugger"
@@ -71,16 +73,6 @@
                 <el-option v-for=" item in regressSelect" :key="item" :label="item" :value="item" />
               </el-select>
 
-              <el-select v-model="param" placeholder="参数调整" @change="testDebugger" :clearable="true"
-                style="margin-left: 50px;">
-                <el-option v-for=" item in paramSelect" :key="item" :label="item" :value="item" />
-                <el-popover v-for=" item in paramSelect" :key="item" :label="item" :value="item">
-                  <template #reference>
-                    <el-button style="margin-right: 16px">Click to activate</el-button>
-                  </template>
-                  <el-input></el-input>
-                </el-popover>
-              </el-select>
 
             </el-row>
             <el-row>
@@ -89,7 +81,14 @@
                 <el-option v-for=" item in clusteringSelect" :key="item" :label="item" :value="item" />
               </el-select>
             </el-row>
+            <el-row>
+              <el-select v-model="param" placeholder="参数调整" @change="parameSelect" :clearable="true">
+                <el-option v-for=" key in paramSelect" :key="key" :label="key" :value="key" />
 
+              </el-select>
+              <el-dialog v-model="dialogTableVisible">
+              </el-dialog>
+            </el-row>
           </el-col>
         </div>
 
@@ -107,7 +106,7 @@
 
       <el-col :span="12">
         <h2>运行结果</h2>
-        <div style="margin-left: 600px;">
+        <div style="margin-right:350px;">
           <!-- <el-progress :percentage="100" status="success" :indeterminate="true" :duration="5" /> -->
           <el-button @click="clickButton" type="primary">运行</el-button>
         </div>
@@ -116,8 +115,8 @@
         </div>
         <div class="running-res" style="margin-left: 100px;padding-left: ;">
           <!-- <div v-for="(content, idx) in runningOutput" :key="idx">{{ content }}</div> -->
-          <el-input v-model="runningOutput" :autosize="{ minRows: 10, maxRows: 30 }" type="textarea"
-            placeholder="结果：" class="w-50 m-2" size="large" style="width:400px;" />
+          <el-input v-model="runningOutput" :autosize="{ minRows: 10, maxRows: 30 }" type="textarea" placeholder="结果："
+            class="w-50 m-2" size="large" style="width:400px;" />
 
         </div>
       </el-col>
@@ -134,6 +133,8 @@ import * as echarts from 'echarts';
 import dataTableVue from './dataTable.vue';
 import Charts from './charts.vue';
 import DataTable from './dataTable.vue';
+import ClassifyCharts from './classifyCharts.vue';
+import RegressCharts from './regressCharts.vue';
 
 const parentMsg = ref('父组件传递值是a')
 let ws: WebSocket = new WebSocket('ws://localhost:8765')
@@ -142,9 +143,10 @@ const regressSelect = ref<any>([])
 const clusteringSelect = ref<any>([])
 const received_msg_data = ref<any>([]);
 const details = ref<any>([])
+const details_2 = ref<any>([])
 const chartsData: any = ([])
 const chartType = ref('')
-
+const paramChange = ref<any>()
 ws.onopen = () => {
   ws.send(JSON.stringify({
     'type': 'overview',
@@ -168,10 +170,11 @@ ws.onmessage = (evt) => {
       modelList.value = received_msg_data.models
       judgerList.value = received_msg_data.judgers
       details.value = received_msg_data.details
+      details_2.value = received_msg_data.details_2
       params.value = received_msg_data.params
-      console.log(toRaw(details.value))
+
       chartsData.value = toRaw(details.value)
-      console.log(chartsData.value)
+      console.log(details.value)
       for (var i = 0; i < 10; i++) {
         if (modelList.value[i] === "K-means聚类")
           clusteringSelect.value.push(modelList.value[i])
@@ -193,24 +196,25 @@ ws.onmessage = (evt) => {
     console.log((Object.keys(toRaw(params.value)))[0])
     console.log((Object.entries(toRaw(params.value)))[0])
 
-    
+
   }
   else {
     console.error(received_msg.data);
   }
 
-console.log(toRaw(((params.value)))[0])
+  console.log(toRaw(((params.value)))[0])
 
 }
 
 const datasetName = ref(null)
 const datasetList = ref([])
 const params = ref([])
-const drawer = ref(false)
+const classifyDrawer = ref(false)
+const regressDrawer = ref(false)
 const splitterName = ref(null)
 const splitterList = ref([])
 const drawerContent = ref([])
-const model=ref<any>([])
+const model = ref<any>([])
 const paramSelect = ref<any>([])
 const param = ref('')
 const modelList = ref([])
@@ -227,6 +231,8 @@ const clusterDisable = ref(false)
 const clusterClear = ref(false)
 const slideValue = ref(0.0)
 const chartData = ref('')
+const dialogTableVisible = ref(false)
+const paramTitle = ref('')
 const clickButton = () => {
   if (!datasetName.value || !splitterName.value || !model.value || !judgerName.value) {
     ElMessage.error('您的选项不完整')
@@ -239,8 +245,8 @@ const clickButton = () => {
 
   }
   runningOutput.value = []
-  model.value=(Object.entries(toRaw(params.value)))[0]
 
+  console.log(toRaw(model.value))
   ws.send(JSON.stringify({
     'type': 'run',
     'params': {
@@ -280,7 +286,7 @@ const testClass = () => {
 }
 const handleSelect = (item: any) => {
 
-  drawer.value = true;
+
   drawerContent.value = item
   regressDisable.value = false
   classDisable.value = false
@@ -293,16 +299,23 @@ const handleSelect = (item: any) => {
     classDisable.value = true
   }
   chartData.value = item
-  if (item === datasetList.value[0] || item === datasetList.value[1] || item === datasetList.value[2]) { chartType.value = 'classify' }
-  else
+  if (item === datasetList.value[0] || item === datasetList.value[1] || item === datasetList.value[2]) { chartType.value = 'classify'; classifyDrawer.value = true }
+  else {
     chartType.value = 'regress'
+    regressDrawer.value = true;
+  }
 }
 const runningOutput = ref([])
 const testDebugger = (item: any) => {
-  console.log(item)
   model.value.name = item;
-  console.log(Object.values(toRaw(params.value)))
-  paramSelect.value = Object.keys((Object.values(toRaw(params.value))[0]))
+  // const e: any = Object.keys((Object.values(toRaw(params.value)))).findIndex((e: any) => { Object.keys((Object.values(toRaw(params.value))[e])) === item })
+  // paramSelect.value = Object.keys((Object.values(toRaw(params.value))[e]))
+
+  const e: any = Object.keys((toRaw(params.value))).findIndex((value) => value == item)
+  console.log(Object.values((toRaw(params.value)))[e])
+
+  paramSelect.value = Object.keys(Object.values((toRaw(params.value)))[e])
+
 }
 const changeRatio = (item: any) => {
   slideValue.value = item
@@ -314,6 +327,17 @@ const changeRatio = (item: any) => {
 }
 const splitterSelect = (item: any) => {
   console.log(item)
+}
+const parameSelect = (item: any) => {
+  console.log(item)
+  const e: any = Object.keys((toRaw(params.value))).findIndex((value) => value === model.value.name)
+  console.log(Object.values((toRaw(params.value)))[e])
+  const t: any = Object.values((toRaw(params.value))).findIndex((value) => value === item)
+  console.log(Object.values((toRaw(params.value)))[t])
+  model.value = (Object.entries(toRaw(params.value)))[0]
+  console.log(model.value[0])
+  dialogTableVisible.value = true
+  item.holder = '12345'
 }
 </script>
 
