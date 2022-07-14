@@ -120,15 +120,18 @@
         <div style="margin-right:100px;">
 
         </div>
-        <div class="running-res" style="margin-left: 100px;padding-left: ;">
+        <div>
+          <el-col>
+            <el-row class="picStyle">
+              <el-input v-model="runningOutput" :autosize="{ minRows: 10, maxRows: 40 }" type="textarea"
+                placeholder="结果：" class="w-50 m-2" size="large" style="width:400px;">
 
-          <el-input v-model="runningOutput" :autosize="{ minRows: 10, maxRows: 40 }" type="textarea" placeholder="结果："
-            class="w-50 m-2" size="large" style="width:400px;">
-          </el-input>
-          <img v-bind:src="imgsrc" v-bind:style="imgStyle" alt="" class="P_cadres_imgSrc" />
-
-          <!-- _this.imgSrc = "data:image/png;base64," + _this.data.ZhaoPian;//照片 -->
-
+              </el-input>
+            </el-row>
+            <el-row class="picStyle">
+              <resultPic v-if="resultPics" v-bind:info="base64Code" style="picStyle"></resultPic>
+            </el-row>
+          </el-col>
         </div>
       </el-col>
     </el-row>
@@ -146,11 +149,8 @@ import Charts from './charts.vue';
 import DataTable from './dataTable.vue';
 import ClassifyCharts from './classifyCharts.vue';
 import RegressCharts from './regressCharts.vue';
-
-var base64Code=''
-var imgsrc = 'data:image/png;base64,' + base64Code
-console.log(imgsrc)
-
+import resultPic from './resultPics.vue'
+const base64Code = ref('')
 
 const parentMsg = ref('父组件传递值是a')
 let ws: WebSocket = new WebSocket('ws://localhost:8765')
@@ -163,8 +163,9 @@ const details_2 = ref<any>([])
 const chartsData: any = ([])
 const chartType = ref('')
 const judgerDisable = ref(true)
-const vImg = 'data:image/png;base64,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",“code”:200,“uuid”:"652dcde303c843c3bed6a9baee7e46e9'
+const resultPics = ref(false)
 const paramInput = ref('')
+const testResult = ref('')
 ws.onopen = () => {
   ws.send(JSON.stringify({
     'type': 'overview',
@@ -204,13 +205,11 @@ ws.onmessage = (evt) => {
 
     else if (received_msg.type === 'print') {
       // console.log(received_msg_data.content)
-      runningOutput.value.push(received_msg_data.content as never)
+      runningOutput.value.push(received_msg_data.content)
     }
     else if (received_msg.type === 'image') {
-      base64Code = received_msg_data.content
-      base64Code = base64Code.slice(3,base64Code.length-4)
-      imgsrc = imgsrc + base64Code
-      console.log(imgsrc)
+      base64Code.value = 'data:image/png;base64,' + received_msg_data.content
+      resultPics.value = true
     }
 
 
@@ -400,5 +399,13 @@ const paramChange = (item: any) => {
 
 .el-select {
   margin-bottom: 10px;
+}
+
+.picStyle {
+  display: flex;
+  position: relative;
+  box-sizing: border-box;
+  flex-direction: column-reverse;
+  align-content: center;
 }
 </style>
