@@ -181,6 +181,7 @@ ws.onmessage = (evt) => {
 
   if (received_msg.status === 200) {
     //接收后端返回数据
+    resultPics.value = false
     const received_msg_data = received_msg.data
     console.log(received_msg_data)
     if (received_msg.type === 'overview') {
@@ -206,6 +207,7 @@ ws.onmessage = (evt) => {
     else if (received_msg.type === 'print') {
       // console.log(received_msg_data.content)
       runningOutput.value.push(received_msg_data.content)
+      
     }
     else if (received_msg.type === 'image') {
       base64Code.value = 'data:image/png;base64,' + received_msg_data.content
