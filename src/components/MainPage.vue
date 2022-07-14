@@ -48,7 +48,7 @@
 
           <div v-if="splitterName === 'K折交叉验证'">
 
-            <el-slider v-model="slideValue" show-input :max=10.0 :step=1.00 @change="changeRatio"
+            <el-slider v-model="slideValue" show-input :min=5.0 :max=50.0 :step=1.00 @change="changeRatio"
               style="margin-left: 10px; " />
             <span class="demonstration">K组</span>
 
