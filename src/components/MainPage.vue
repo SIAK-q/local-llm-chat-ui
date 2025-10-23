@@ -1,413 +1,298 @@
 <template>
+  <el-container class="main-container">
+    <el-aside :width="isAsideCollapsed ? '64px' : '280px'" 
+             class="aside-container" 
+             :class="{ 'aside-hidden': !isAsideVisible, 'is-collapsed': isAsideCollapsed }">
+      
+      <div class="aside-header">
+        <el-button 
+          :icon="isAsideCollapsed ? Expand : Fold" 
+          @click="toggleCollapse" 
+          text 
+          circle 
+          class="collapse-btn"
+        />
+        <h2 v-if="!isAsideCollapsed" style="margin: 0; color: #fff;">我的聊天</h2>
+        <el-button type="primary" :icon="Plus" circle @click="createNewChat" class="add-chat-btn" />
+      </div>
 
-  <div>
-    <el-row>
-      <!-- 数据集 -->
-
-      <el-col :span="12">
-        <div>
-
-          <h2>数据集</h2>
-          <!-- <el-icon><UploadFilled /></el-icon> -->
-          <!-- <el-upload>Upload new dataset</el-upload></el-button> -->
-          <div v-if="datasetList.length === 0">没有数据集</div>
-          <el-radio-group v-model="datasetName">
-            <el-radio v-for="(name, idx) in datasetList" :key="name" :label="name" @change="handleSelect">{{ name }}
-            </el-radio>
-          </el-radio-group>
-
-          <el-drawer v-if="classifyDrawer" v-model="classifyDrawer" title="I am the title" :with-header="false"
-            size="25%">
-            <ClassifyCharts :info="details" :chartData="chartData" :chartType="chartType">
-            </ClassifyCharts>
-
-          </el-drawer>
-
-          <el-drawer v-if="regressDrawer" v-model="regressDrawer" title="I am the title" :with-header="false"
-            size="40%">
-            <RegressCharts :info="details_2" :chartData="chartData" :chartType="chartType"></RegressCharts>
-          </el-drawer>
-
+      <el-scrollbar class="conversation-list">
+        <div v-if="conversationList.length === 0" class="empty-conv-list">
+          {{ isAsideCollapsed ? '+' : "点击 '+' 开始" }}
         </div>
-
-        <el-divider />
-
-        <!-- 数据集切分器 -->
-        <div>
-          <h2>数据集切分器</h2>
-          <div v-if="splitterList.length === 0">没有数据集切分器</div>
-          <el-radio-group v-model="splitterName">
-            <el-radio-button v-for="(name, idx) in splitterList" :key="name" :label="name">{{ name }}</el-radio-button>
-          </el-radio-group>
-          <div v-if="splitterName === '留出法'">
-
-            <el-slider v-model="slideValue" show-input :max=1 :step=0.05 @change="changeRatio"
-              style="margin-left: 10px; " />
-            <span class="demonstration">训练集占比</span>
-          </div>
-
-          <div v-if="splitterName === 'K折交叉验证'">
-
-            <el-slider v-model="slideValue" show-input :min=5.0 :max=50.0 :step=1.00 @change="changeRatio"
-              style="margin-left: 10px; " />
-            <span class="demonstration">K组</span>
-
+        <div v-for="conv in conversationList" :key="conv.id" class="conversation-item"
+          :class="{ active: conv.id === activeConversationId }" @click="selectConversation(conv.id)">
+          
+          <el-icon v-if="isAsideCollapsed" :size="20"><ChatDotRound /></el-icon>
+          <div v-if="!isAsideCollapsed" class="conv-details">
+            <span class="conv-title">{{ conv.title }}</span>
+            <span class="conv-date">{{ formatTimestamp(conv.created_at) }}</span>
           </div>
         </div>
+      </el-scrollbar>
+    </el-aside>
 
-        <el-divider />
+    <keep-alive>
+      <ChatWindow
+        v-if="activeConversationId"
+        :key="activeConversationId" 
+        :conversation-id="activeConversationId!"
+        :conversation-title="activeConversationTitle"
+        :ws="ws"
+        @toggle-aside="toggleAside"
+      />
+    </keep-alive>
 
-        <!-- 模型 -->
-        <div>
-          <h2>模型</h2>
-          <div v-if="modelList.length === 0">没有模型</div>
-          <el-col style="margin-left: 150px;">
-            <el-row>
-              <el-select v-model="classify" placeholder="分类算法" :disabled="classDisable" @change="testDebugger"
-                @focus="testClass" :clearable="true">
-                <el-option v-for="item in classifySelect" :key="item" :label="item" :value="item" />
-              </el-select>
-            </el-row>
-            <el-row>
-              <el-select v-model="regress" placeholder="回归算法" :disabled="regressDisable" @change="testDebugger"
-                :clearable="true">
-                <el-option v-for=" item in regressSelect" :key="item" :label="item" :value="item" />
-              </el-select>
+    <el-container v-if="!activeConversationId" class="chat-container empty-chat-window">
+      <el-icon :size="60"><ChatDotRound /></el-icon>
+      <span>请从左侧选择一个聊天，或新建一个</span>
+    </el-container>
 
-
-            </el-row>
-            <el-row>
-              <el-select v-model="clustering" placeholder="聚类算法" :disabled="clusterDisable" @change="testDebugger"
-                :clearable="true">
-                <el-option v-for=" item in clusteringSelect" :key="item" :label="item" :value="item" />
-              </el-select>
-            </el-row>
-            <el-row>
-              <el-select v-model="param" placeholder="参数调整" @change="parameSelect" :clearable="true">
-                <el-option v-for=" key in paramSelect" :key="key" :label="key" :value="key" />
-
-              </el-select>
-              <el-dialog v-model="dialogTableVisible">
-                <el-input v-model="paramInput" @change="paramChange"></el-input>
-              </el-dialog>
-            </el-row>
-          </el-col>
-        </div>
-
-        <el-divider />
-
-        <!-- 结果判别器 -->
-        <div>
-          <h2>结果判别器</h2>
-          <div v-if="judgerList.length === 0">没有结果判别器</div>
-          <el-radio-group v-model="judgerName">
-            <el-radio :key="judgerList[0]" :label="judgerList[0]" :disabled="classDisable">{{ judgerList[0] }}
-            </el-radio>
-            <el-radio :key="judgerList[1]" :label="judgerList[1]" :disabled="clusterDisable">{{ judgerList[1] }}
-            </el-radio>
-            <el-radio :key="judgerList[2]" :label="judgerList[2]" :disabled="regressDisable">{{ judgerList[2] }}
-            </el-radio>
-          </el-radio-group>
-        </div>
-      </el-col>
-
-      <el-col :span="12">
-        <h2>运行结果</h2>
-        <div style="margin-right:350px;">
-          <!-- <el-progress :percentage="100" status="success" :indeterminate="true" :duration="5" /> -->
-          <el-button @click="clickButton" type="primary">运行</el-button>
-        </div>
-        <div style="margin-right:100px;">
-
-        </div>
-        <div>
-          <el-col>
-            <el-row class="picStyle">
-              <el-input v-model="runningOutput" :autosize="{ minRows: 10, maxRows: 40 }" type="textarea"
-                placeholder="结果：" class="w-50 m-2" size="large" style="width:400px;">
-
-              </el-input>
-            </el-row>
-            <el-row class="picStyle">
-              <resultPic v-if="resultPics" v-bind:info="base64Code" style="picStyle"></resultPic>
-            </el-row>
-          </el-col>
-        </div>
-      </el-col>
-    </el-row>
-  </div>
-
+  </el-container>
 </template>
 
 <script setup lang="ts">
+import { ref, onMounted, computed, onBeforeUnmount } from 'vue'
 import { ElMessage } from 'element-plus'
-import { reactive, ref, toRaw } from 'vue'
-import type { UploadUserFile } from 'element-plus'
-import * as echarts from 'echarts';
-import dataTableVue from './dataTable.vue';
-import Charts from './charts.vue';
-import DataTable from './dataTable.vue';
-import ClassifyCharts from './classifyCharts.vue';
-import RegressCharts from './regressCharts.vue';
-import resultPic from './resultPics.vue'
-const base64Code = ref('')
+import { Plus, ChatDotRound, Fold, Expand } from '@element-plus/icons-vue' 
+import { bus } from '../event-bus'; // 导入 Event Bus
+import ChatWindow from './ChatWindow.vue'; // 【新】导入子组件
 
-const parentMsg = ref('父组件传递值是a')
-let ws: WebSocket = new WebSocket('ws://localhost:8765')
-const classifySelect = ref<any>([])
-const regressSelect = ref<any>([])
-const clusteringSelect = ref<any>([])
-const received_msg_data = ref<any>([]);
-const details = ref<any>([])
-const details_2 = ref<any>([])
-const chartsData: any = ([])
-const chartType = ref('')
-const judgerDisable = ref(true)
-const resultPics = ref(false)
-const paramInput = ref('')
-const testResult = ref('')
+// --- 类型定义 ---
+interface Conversation {
+  id: number; // ID 在这里是必须的
+  title: string;
+  created_at: string;
+}
+
+// --- 状态 (只保留左侧列表和 WebSocket) ---
+const conversationList = ref<Conversation[]>([]);
+const activeConversationId = ref<number | null>(null);
+
+// --- WebSocket 通信 (父组件统一管理) ---
+let ws: WebSocket = new WebSocket('ws://localhost:8765');
 ws.onopen = () => {
-  ws.send(JSON.stringify({
-    'type': 'overview',
-    'params': {}
-  }))
-}
-
+  ElMessage.success('已连接到后端 WebSocket');
+  ws.send(JSON.stringify({ type: 'load_conversations', params: {} }));
+  
+  // 方案 D: 恢复上次会话
+  const lastConvId = localStorage.getItem('active_conv_id');
+  if (lastConvId) {
+    activeConversationId.value = parseInt(lastConvId);
+  }
+};
 ws.onmessage = (evt) => {
-  var received_msg = JSON.parse(evt.data);
-  // console.log(received_msg.data);
-  // console.log(received_msg.data.models)
-
-
-  if (received_msg.status === 200) {
-    //接收后端返回数据
-    resultPics.value = false
-    const received_msg_data = received_msg.data
-    console.log(received_msg_data)
-    if (received_msg.type === 'overview') {
-      datasetList.value = received_msg_data.datasets
-      splitterList.value = received_msg_data.splitters
-      modelList.value = received_msg_data.models
-      judgerList.value = received_msg_data.judgers
-      details.value = received_msg_data.details
-      details_2.value = received_msg_data.details_2
-      params.value = received_msg_data.params
-      chartsData.value = toRaw(details.value)
-
-      for (var i = 0; i < 10; i++) {
-        if (modelList.value[i] === "K-means聚类")
-          clusteringSelect.value.push(modelList.value[i])
-        else if (modelList.value[i] === "线性回归" || modelList.value[i] === "XGboost")
-          regressSelect.value.push(modelList.value[i])
-        else
-          classifySelect.value.push(modelList.value[i])
+  const msg = JSON.parse(evt.data);
+  if (msg.status !== 200) {
+    ElMessage.error(`后端错误: ${msg.data}`);
+    return;
+  }
+  
+  // 【新】父组件只处理 'all_conversations' 和 'new_chat_created'
+  // 其他消息通过 Event Bus 广播
+  switch (msg.type) {
+    case 'all_conversations':
+      conversationList.value = msg.data;
+      // 检查恢复的 ID 是否有效
+      if (activeConversationId.value && !conversationList.value.some(c => c.id === activeConversationId.value)) {
+        activeConversationId.value = null;
+        localStorage.removeItem('active_conv_id');
       }
-    }
-
-    else if (received_msg.type === 'print') {
-      // console.log(received_msg_data.content)
-      runningOutput.value.push(received_msg_data.content)
-      
-    }
-    else if (received_msg.type === 'image') {
-      base64Code.value = 'data:image/png;base64,' + received_msg_data.content
-      resultPics.value = true
-    }
-
-
-
+      break;
+    case 'new_chat_created':
+      conversationList.value.unshift(msg.data);
+      selectConversation(msg.data.id);
+      break;
+    
+    // 【新】将聊天消息广播给 Event Bus
+    case 'all_messages':
+      bus.emit('all_messages', msg.data);
+      break;
+    case 'print':
+      bus.emit('print', msg.data);
+      break;
   }
-  else {
-    console.error(received_msg.data);
+};
+ws.onclose = () => ElMessage.warning('与后端的连接已断开');
+ws.onerror = () => ElMessage.error('WebSocket 连接失败');
+
+onBeforeUnmount(() => {
+  ws.close();
+});
+
+// --- 前端交互函数 ---
+const createNewChat = () => {
+  ws.send(JSON.stringify({ type: 'create_new_chat', params: {} }));
+};
+
+const selectConversation = (id: number) => {
+  activeConversationId.value = id;
+  // 方案 D: 存入本地存储
+  localStorage.setItem('active_conv_id', id.toString());
+  // 手机端点击后自动收起菜单
+  if (window.innerWidth < 768) {
+    isAsideVisible.value = false;
   }
+};
 
+const formatTimestamp = (isoString: string) => {
+  const date = new Date(isoString);
+  return date.toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+};
 
-}
-const defaultParam = ref()
-const tempParam = ref()
-const datasetName = ref(null)
-const datasetList = ref([])
-const params = ref([])
-const classifyDrawer = ref(false)
-const regressDrawer = ref(false)
-const splitterName = ref(null)
-const splitterList = ref([])
-const drawerContent = ref([])
-const model = ref<any>([])
-const paramSelect = ref<any>([])
-const param = ref('')
-const modelList = ref([])
-const classify = ref('')
-const regress = ref('')
-const tempModelName = ref('')
-const clustering = ref('')
-const judgerName = ref(null)
-const judgerList = ref([])
-const classDisable = ref(false)
-const classClear = ref(false)
-const regressDisable = ref(false)
-const regressClear = ref(false)
-const clusterDisable = ref(false)
-const clusterClear = ref(false)
-const slideValue = ref(0.0)
-const chartData = ref('')
-const dialogTableVisible = ref(false)
-const paramTitle = ref('')
-const clickButton = () => {
-  if (!datasetName.value || !splitterName.value || !model.value || !judgerName.value) {
-    ElMessage.error('您的选项不完整')
-    console.log(datasetName.value)
-    console.log(splitterName.value)
-    console.log(model.value)
-    console.log(judgerName.value)
-    return
+// --- 方案 A：响应式 + 折叠 ---
+const isAsideVisible = ref(true); // PC端默认显示
+const toggleAside = () => {
+  isAsideVisible.value = !isAsideVisible.value;
+};
+const isAsideCollapsed = ref(false);
+const toggleCollapse = () => {
+  isAsideCollapsed.value = !isAsideCollapsed.value;
+};
 
-
-  }
-  runningOutput.value = []
-  // console.log((Object.entries(toRaw(params.value)))[0])
-  // model.value = (Object.entries(toRaw(params.value)))[0]
-  console.log(toRaw(model.value))
-  ws.send(JSON.stringify({
-    'type': 'run',
-    'params': {
-      'datasetName': datasetName.value,
-      'splitterName': splitterName.value,
-      'model': toRaw(model.value),
-      'judgerName': judgerName.value,
-      'ratio': slideValue.value
-    }
-  }))
-  console.log(toRaw(model.value))
-  console.log(params)
-}
-interface RestaurantItem {
-  value: string
-  link: string
-}
-
-const restaurants = ref<RestaurantItem[]>([])
-const createFilter = (queryString: string) => {
-  return (restaurant: RestaurantItem) => {
-    return (
-      restaurant.value.toLowerCase().indexOf(queryString.toLowerCase()) === 0
-    )
-  }
-}
-const querySearch = (queryString: string, cb: any) => {
-  const results = queryString
-    ? restaurants.value.filter(createFilter(queryString))
-    : restaurants.value
-  // call callback function to return suggestions
-  cb(results)
-}
-const testClass = () => {
-  console.log(modelList.value)
-  console.log(classifySelect)
-}
-const handleSelect = (item: any) => {
-
-
-  drawerContent.value = item
-  regressDisable.value = false
-  classDisable.value = false
-  clusterDisable.value = false
-  if (item === datasetList.value[0] || item === datasetList.value[1] || item === datasetList.value[2]) {
-    regressDisable.value = true
-  }
-  else {
-    clusterDisable.value = true
-    classDisable.value = true
-  }
-  chartData.value = item
-  if (item === datasetList.value[0] || item === datasetList.value[1] || item === datasetList.value[2]) {
-    chartType.value = 'classify'; classifyDrawer.value = true
-    console.log(datasetList.value[2])
-  }
-  else {
-    chartType.value = 'regress'
-    regressDrawer.value = true;
-  }
-}
-const runningOutput = ref([])
-const testDebugger = (item: any) => {
-  model.value.name = item;
-
-
-  const e: any = Object.keys((toRaw(params.value))).findIndex((value) => value == item)
-  console.log(Object.values((toRaw(params.value)))[e])
-  tempModelName.value = item
-  console.log(tempModelName.value)
-  paramSelect.value = Object.keys(Object.values((toRaw(params.value)))[e])
-  model.value = Object.entries((toRaw(params.value)))[e]
-}
-const changeRatio = (item: any) => {
-  slideValue.value = item
-  var temp = slideValue.value.toString(10)
-  var t = parseFloat(temp)
-  slideValue.value = t
-
-}
-
-const parameSelect = (item: any) => {
-
-  console.log(item)
-  const arr = Object.keys((toRaw(params.value)))
-  const e: any = arr.findIndex((value) => value === tempModelName.value)
-
-  const p = Object.values((toRaw(params.value)))[e]
-  for (let i in p) {
-    if (i === item)
-      paramInput.value = p[i]
-  }
-  model.value = Object.entries((toRaw(params.value)))[e]
-
-  tempParam.value = item
-  defaultParam.value = paramInput.value
-  console.log(paramInput.value)
-  console.log(defaultParam.value)
-  console.log(typeof (paramInput.value))
-  dialogTableVisible.value = true
-
-}
-const paramChange = (item: any) => {
-  paramInput.value = item
-  const e1 = typeof (paramInput.value)
-  const e2 = typeof (defaultParam.value)
-  if (e1 == 'string' && e2 == 'number') {
-    paramInput.value = Number(paramInput.value)
-  }
-  Object.defineProperty(toRaw(model.value[1]), tempParam.value, {
-    value: paramInput.value,
-    writable: true
-  });
-  console.log(toRaw(model.value))
-  dialogTableVisible.value = false
-}
-
+// 【新】计算属性，传给子组件
+const activeConversationTitle = computed(() => {
+  if (!activeConversationId.value) return '';
+  const conv = conversationList.value.find(c => c.id === activeConversationId.value);
+  return conv ? conv.title : '加载中...';
+});
 </script>
 
 <style scoped>
-.running-res {
-  text-align: left;
-  width: 80%;
-  font-size: large;
-
+/* --- 全局布局 --- */
+.main-container {
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
 }
 
-.el-button {
-  margin-bottom: 10px;
-}
-
-.el-select {
-  margin-bottom: 10px;
-}
-
-.picStyle {
+/* --- 左侧边栏 --- */
+.aside-container {
+  background-color: #2c3e50;
+  color: #ecf0f1;
   display: flex;
-  position: relative;
-  box-sizing: border-box;
-  flex-direction: column-reverse;
-  align-content: center;
+  flex-direction: column;
+  height: 100vh;
+  border-right: 1px solid #34495e;
+  transition: width 0.3s ease, transform 0.3s ease;
+  flex-shrink: 0; /* 【新】防止被压缩 */
+}
+.aside-header {
+  padding: 10px 15px;
+  display: flex;
+  justify-content: flex-start; 
+  align-items: center;
+  flex-shrink: 0;
+  border-bottom: 1px solid #34495e;
+}
+.aside-header h2 {
+  font-size: 18px;
+  margin: 0 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  min-width: 0; 
+  margin-right: auto;
+}
+.collapse-btn {
+  color: #ecf0f1;
+  flex-shrink: 0;
+}
+.add-chat-btn {
+  flex-shrink: 0;
+}
+.conversation-list {
+  flex-grow: 1;
+}
+.empty-conv-list {
+  text-align: center;
+  color: #95a5a6;
+  margin-top: 30px;
+  font-size: 14px;
+}
+.conversation-item {
+  padding: 15px 20px;
+  cursor: pointer;
+  border-bottom: 1px solid #34495e;
+  transition: background-color 0.2s;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+.conversation-item:hover {
+  background-color: #34495e;
+}
+.conversation-item.active {
+  background-color: #409EFF;
+  color: #fff;
+}
+.aside-container.is-collapsed .conversation-item {
+  justify-content: center;
+  padding: 15px 0;
+}
+.aside-container.is-collapsed .empty-conv-list {
+  font-size: 20px;
+}
+.aside-container.is-collapsed .conv-details,
+.aside-container.is-collapsed .aside-header h2 {
+  display: none;
+}
+.aside-container.is-collapsed .aside-header {
+  justify-content: center;
+}
+.conv-details {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.conv-title {
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.conv-date {
+  font-size: 12px;
+  color: #95a5a6;
+  margin-top: 5px;
+}
+.conversation-item.active .conv-date {
+  color: #ecf0f1;
+}
+
+/* --- 右侧空白页 --- */
+.empty-chat-window {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+  color: #aaa;
+  background-color: #f4f6f8;
+}
+
+/* --- 响应式 CSS --- */
+@media (max-width: 768px) {
+  .collapse-btn {
+    display: none;
+  }
+  .aside-container {
+    width: 280px !important;
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    z-index: 1000;
+    transform: none;
+  }
+  .aside-container.aside-hidden {
+    transform: translateX(-100%);
+  }
+  .chat-container {
+    width: 100%;
+  }
+  /* 【新】手机端也需要空白页 */
+  .empty-chat-window {
+    width: 100%;
+  }
 }
 </style>
